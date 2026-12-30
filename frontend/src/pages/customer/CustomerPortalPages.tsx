@@ -21,7 +21,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { apiDownload, apiFetch, apiFetchBlobUrl } from '../../api/client';
+import { apiDownload, apiFetch, apiFetchBlobUrl, apiUrl } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { ACCENT_OPTIONS, useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../components/ToastContext';
@@ -1054,7 +1054,7 @@ export const CustomerProfilePage: React.FC = () => {
         <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-navy-900 to-blue-600 text-white font-bold text-lg flex items-center justify-center overflow-hidden shrink-0">
           {user && hasAvatar ? (
             <img
-              src={`/api/auth/avatar/${user.id}?t=${avatarBust}`}
+              src={`${apiUrl(`/api/auth/avatar/${user.id}`)}?t=${avatarBust}`}
               alt={user.full_name}
               className="h-full w-full object-cover"
               onError={() => setHasAvatar(false)}

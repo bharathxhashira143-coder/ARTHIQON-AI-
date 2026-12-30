@@ -1,4 +1,9 @@
 const TOKEN_KEY = 'arthiqon_token';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+export function apiUrl(path: string): string {
+  return `${API_BASE_URL}${path}`;
+}
 
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -36,7 +41,7 @@ export async function apiFetch<T = any>(
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const res = await fetch(path, { ...options, headers });
+  const res = await fetch(apiUrl(path), { ...options, headers });
   if (!res.ok) {
     let detail = `Request failed (${res.status})`;
     try {
@@ -59,7 +64,7 @@ export async function apiDownload(path: string, filename: string) {
   const token = getStoredToken();
   const headers: Record<string, string> = {};
   if (token) headers['Authorization'] = `Bearer ${token}`;
-  const res = await fetch(path, { headers });
+  const res = await fetch(apiUrl(path), { headers });
   if (!res.ok) {
     throw new ApiError(`Download failed (${res.status})`, res.status);
   }
@@ -78,7 +83,7 @@ export async function apiFetchBlobUrl(path: string): Promise<{ url: string; cont
   const token = getStoredToken();
   const headers: Record<string, string> = {};
   if (token) headers['Authorization'] = `Bearer ${token}`;
-  const res = await fetch(path, { headers });
+  const res = await fetch(apiUrl(path), { headers });
   if (!res.ok) {
     let detail = `Preview failed (${res.status})`;
     try {
