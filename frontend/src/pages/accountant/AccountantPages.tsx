@@ -1,0 +1,398 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  AlertTriangle,
+  Bot,
+  Briefcase,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Play,
+  Send,
+  Sparkles,
+} from 'lucide-react';
+import { apiDownload, apiFetch } from '../../api/client';
+import { useToast } from '../../components/ToastContext';
+import { formatDate, formatINR, PageHeader, SkeletonGrid, StatCard, StatusBadge } from '../../components/UI';
+import type { TaxCase } from '../../types';
+
+export const AccountantDashboardPage: React.FC = () => {
+  const [cases, setCases] = useState<TaxCase[]>([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    apiFetch<TaxCase[]>('/api/cases').then(setCases).finally(() => setLoading(false));
+  }, []);
+  if (loading) return <SkeletonGrid count={4} />;
+
+  const overdue = cases.filter((c) => c.is_overdue).length;
+  const inProg = cases.filter((c) => ['in_progress', 'under_ai_processing', 'changes_requested'].includes(c.status)).length;
+  const pending = cases.filter((c) => ['doc_pending', 'submitted'].includes(c.status)).length;
+  const completed = cases.filter((c) => ['approved', 'completed'].includes(c.status)).length;
+
+  return (
+    <div>
+      <PageHeader
+        title="Accountant Workspace"
+        subtitle="Verify documents, analyze bank statements, draft workpapers, and submit for CA approval."
+        actions={<Link to="/accountant/financial-analysis" className="aq-btn-primary"><FileSpreadsheet className="h-4 w-4" /> Financial Analysis</Link>}
+      />
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <StatCard title="Assigned / Active Cases" value={cases.length} icon={<Briefcase className="h-5 w-5" />} tone="blue" />
+        <StatCard title="In Progress" value={inProg} subtitle={`${pending} awaiting docs`} icon={<Sparkles className="h-5 w-5" />} tone="violet" />
+        <StatCard title="Overdue Cases" value={overdue} icon={<AlertTriangle className="h-5 w-5" />} tone="rose" />
+        <StatCard title="Completed / Approved" value={completed} icon={<CheckCircle2 className="h-5 w-5" />} tone="emerald" />
+      </div>
+
+      <div className="aq-card overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 dark:border-navy-700 text-left text-xs uppercase text-slate-500">
+              <th className="py-3 px-4">Case</th>
+              <th className="py-3 px-4">Customer</th>
+              <th className="py-3 px-4">Service</th>
+              <th className="py-3 px-4">Priority</th>
+              <th className="py-3 px-4">Status</th>
+              <th className="py-3 px-4">Due Date</th>
+              <th className="py-3 px-4 text-right">Workspace</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 dark:divide-navy-800">
+            {cases.map((c) => (
+              <tr key={c.id} className="hover:bg-slate-50 dark:hover:bg-navy-800/50">
+                <td className="py-3 px-4 font-mono text-xs font-bold">{c.case_number}</td>
+                <td className="py-3 px-4"><div className="font-semibold">{c.customer_name}</div><div className="text-xs text-slate-400">{c.customer_pan_masked}</div></td>
+                <td className="py-3 px-4 text-xs">{c.service_type} ({c.assessment_year})</td>
+                <td className="py-3 px-4"><StatusBadge status={c.priority} /></td>
+                <td className="py-3 px-4"><StatusBadge status={c.status} /></td>
+                <td className={`py-3 px-4 text-xs ${c.is_overdue ? 'text-rose-600 font-bold' : ''}`}>{formatDate(c.due_date)}{c.is_overdue ? ' (Overdue)' : ''}</td>
+                <td className="py-3 px-4 text-right"><Link to={`/accountant/workspace/${c.id}`} className="aq-btn-secondary py-1.5 px-3 text-xs">Open</Link></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+export const AccountantCaseWorkspacePage: React.FC = () => {
+  const { id } = useParams();
+  const { toast } = useToast();
+  const [c, setC] = useState<TaxCase | null>(null);
+  const [note, setNote] = useState('');
+  const [clar, setClar] = useState('');
+  const [runningPipe, setRunningPipe] = useState(false);
+
+  const load = () => apiFetch<TaxCase>(`/api/cases/${id}`).then(setC);
+  useEffect(() => {
+    load();
+  }, [id]);
+
+  const runPipeline = async () => {
+    setRunningPipe(true);
+    try {
+      const res = await apiFetch('/api/ai/pipeline/run', { method: 'POST', body: JSON.stringify({ case_id: Number(id) }) });
+      toast(`Orchestrator run ${res.run_id} finished (${res.status}).`, 'success');
+      load();
+    } catch (err: any) {
+      toast(err.message, 'error');
+    } finally {
+      setRunningPipe(false);
+    }
+  };
+
+  const generateWp = async () => {
+    try {
+      await apiFetch(`/api/financial/workpapers/generate/${id}`, { method: 'POST' });
+      toast('Draft workpaper generated by Tax Workpaper Assistant.', 'success');
+      load();
+    } catch (err: any) {
+      toast(err.message, 'error');
+    }
+  };
+
+  const submitCA = async () => {
+    try {
+      await apiFetch(`/api/cases/${id}/submit-ca`, { method: 'POST' });
+      toast('Case submitted for Chartered Accountant review & approval.', 'success');
+      load();
+    } catch (err: any) {
+      toast(err.message, 'error');
+    }
+  };
+
+  const addNote = async () => {
+    if (!note.trim()) return;
+    await apiFetch(`/api/cases/${id}/notes`, { method: 'POST', body: JSON.stringify({ content: note, is_internal: true }) });
+    setNote('');
+    toast('Internal note added.', 'success');
+    load();
+  };
+
+  const addClar = async () => {
+    if (!clar.trim()) return;
+    await apiFetch(`/api/cases/${id}/clarifications`, { method: 'POST', body: JSON.stringify({ question: clar }) });
+    setClar('');
+    toast('Clarification sent to customer.', 'success');
+    load();
+  };
+
+  const toggleChecklist = async (idx: number) => {
+    if (!c) return;
+    const updated = [...(c.checklist || [])];
+    updated[idx] = { ...updated[idx], done: !updated[idx].done };
+    const pct = Math.round((updated.filter((x) => x.done).length / Math.max(updated.length, 1)) * 100);
+    await apiFetch(`/api/cases/${id}`, { method: 'PUT', body: JSON.stringify({ checklist: updated, progress_percent: pct }) });
+    load();
+  };
+
+  if (!c) return <SkeletonGrid count={3} />;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={`${c.case_number} — ${c.customer_name}`}
+        subtitle={`${c.service_type} • ${c.assessment_year} • PAN: ${c.customer_pan_masked}`}
+        actions={
+          <>
+            <StatusBadge status={c.status} />
+            <button onClick={runPipeline} disabled={runningPipe} className="aq-btn-secondary">
+              <Play className="h-4 w-4" /> {runningPipe ? 'Running Agents…' : 'Run AI Pipeline'}
+            </button>
+            <button onClick={generateWp} className="aq-btn-secondary"><Bot className="h-4 w-4" /> Generate Workpaper</button>
+            <button onClick={submitCA} className="aq-btn-primary"><Send className="h-4 w-4" /> Submit to CA</button>
+          </>
+        }
+      />
+
+      {c.ai_summary && (
+        <div className="aq-card p-5 bg-violet-50/60 dark:bg-violet-950/30 border-violet-200 dark:border-violet-800/60">
+          <div className="text-xs font-bold uppercase text-violet-700 dark:text-violet-300 flex items-center gap-1.5">
+            <Sparkles className="h-4 w-4" /> AI Orchestrator Summary (Requires Accountant Verification)
+          </div>
+          <p className="text-sm mt-1.5">{c.ai_summary}</p>
+        </div>
+      )}
+
+      <div className="grid lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 space-y-6">
+          <div className="aq-card p-6">
+            <h2 className="font-bold text-base mb-3">Document Review & Extractions</h2>
+            <div className="space-y-3">
+              {(c.documents || []).map((d: any) => (
+                <div key={d.id} className="p-4 rounded-xl border border-slate-200 dark:border-navy-700">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-semibold text-sm flex items-center gap-2"><FileText className="h-4 w-4 text-blue-600" />{d.original_filename}</div>
+                    <StatusBadge status={d.status} />
+                  </div>
+                  {d.extraction && (
+                    <div className="mt-2.5 text-xs space-y-1.5 text-slate-600 dark:text-slate-300">
+                      <p>{d.extraction.summary}</p>
+                      <div className="flex flex-wrap gap-2 mt-1">
+                        {Object.entries(d.extraction.fields || {}).map(([k, v]: any) => (
+                          <span key={k} className="px-2 py-1 rounded bg-slate-100 dark:bg-navy-800 font-mono">
+                            {k}: <strong>{Array.isArray(v) ? v.join(', ') : String(v)}</strong>
+                          </span>
+                        ))}
+                      </div>
+                      <div className="text-[11px] text-slate-400">Confidence: {Math.round(d.extraction.confidence * 100)}% • Verified: {d.extraction.is_verified ? 'Yes' : 'Pending'}</div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="aq-card p-6">
+            <h2 className="font-bold text-base mb-3">Draft Workpapers ({(c.workpapers || []).length})</h2>
+            <div className="space-y-3">
+              {(c.workpapers || []).map((w: any) => (
+                <div key={w.id} className="p-4 rounded-xl bg-slate-50 dark:bg-navy-800/60 border border-slate-200/70 dark:border-navy-700">
+                  <div className="flex justify-between items-center">
+                    <span className="font-bold text-sm">{w.title}</span>
+                    <StatusBadge status={w.status} />
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3 text-xs">
+                    <div><span className="text-slate-400">Gross Salary</span><div className="font-bold">{formatINR(w.gross_salary)}</div></div>
+                    <div><span className="text-slate-400">Total Income</span><div className="font-bold">{formatINR(w.total_income)}</div></div>
+                    <div><span className="text-slate-400">New Regime Est.</span><div className="font-bold text-emerald-600">{formatINR(w.estimated_tax_new)}</div></div>
+                    <div><span className="text-slate-400">Old Regime Est.</span><div className="font-bold">{formatINR(w.estimated_tax_old)}</div></div>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-2">{w.disclaimer}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 space-y-6">
+          <div className="aq-card p-6">
+            <h2 className="font-bold text-base mb-3">Case Checklist</h2>
+            <div className="space-y-2">
+              {(c.checklist || []).map((item, idx) => (
+                <label key={idx} className="flex items-center gap-2.5 text-sm cursor-pointer p-2 rounded-lg hover:bg-slate-50 dark:hover:bg-navy-800">
+                  <input type="checkbox" checked={item.done} onChange={() => toggleChecklist(idx)} className="rounded" />
+                  <span className={item.done ? 'line-through text-slate-400' : ''}>{item.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="aq-card p-6 space-y-3">
+            <h2 className="font-bold text-base">Internal Notes</h2>
+            <div className="flex gap-2">
+              <input value={note} onChange={(e) => setNote(e.target.value)} className="aq-input" placeholder="Add internal note…" />
+              <button onClick={addNote} className="aq-btn-primary shrink-0">Add</button>
+            </div>
+            {(c.notes || []).map((n: any) => (
+              <div key={n.id} className="p-3 rounded-xl bg-slate-50 dark:bg-navy-800/60 text-xs">
+                <div className="font-bold">{n.author_name}</div>
+                <p className="mt-0.5 text-slate-600 dark:text-slate-300">{n.content}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="aq-card p-6 space-y-3">
+            <h2 className="font-bold text-base">Request Clarification</h2>
+            <div className="flex gap-2">
+              <input value={clar} onChange={(e) => setClar(e.target.value)} className="aq-input" placeholder="Ask customer for missing info…" />
+              <button onClick={addClar} className="aq-btn-secondary shrink-0">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const FinancialAnalysisPage: React.FC = () => {
+  const { toast } = useToast();
+  const [txns, setTxns] = useState<any[]>([]);
+  const [summary, setSummary] = useState<any>(null);
+  const [flaggedOnly, setFlaggedOnly] = useState(false);
+
+  const load = () => {
+    apiFetch(`/api/financial/transactions?flagged_only=${flaggedOnly}`).then(setTxns);
+    apiFetch('/api/financial/summary').then(setSummary);
+  };
+  useEffect(() => {
+    load();
+  }, [flaggedOnly]);
+
+  const changeCat = async (id: number, category: string) => {
+    await apiFetch(`/api/financial/transactions/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ category, is_verified: true }),
+    });
+    toast('Classification verified & updated.', 'success');
+    load();
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Financial Analysis"
+        subtitle="AI-suggested bank statement categorizations, anomaly flags, and Excel/CSV exports."
+        actions={
+          <>
+            <button onClick={() => setFlaggedOnly((v) => !v)} className={flaggedOnly ? 'aq-btn-primary' : 'aq-btn-secondary'}>
+              {flaggedOnly ? 'Showing Flagged' : 'Filter Flagged'}
+            </button>
+            <button onClick={() => apiDownload('/api/financial/export/transactions?fmt=csv', 'arthiqon_transactions.csv')} className="aq-btn-secondary">
+              <Download className="h-4 w-4" /> CSV
+            </button>
+            <button onClick={() => apiDownload('/api/financial/export/transactions?fmt=xlsx', 'arthiqon_transactions.xlsx')} className="aq-btn-primary">
+              <Download className="h-4 w-4" /> Excel
+            </button>
+          </>
+        }
+      />
+
+      {summary && (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <StatCard title="Total Credits" value={formatINR(summary.total_credits)} subtitle={`Salary: ${formatINR(summary.income_summary.salary)}`} icon={<FileSpreadsheet className="h-5 w-5" />} tone="emerald" />
+          <StatCard title="Total Debits" value={formatINR(summary.total_debits)} subtitle={`Investments: ${formatINR(summary.expense_summary.investments)}`} icon={<Briefcase className="h-5 w-5" />} tone="blue" />
+          <StatCard title="Unusual / Unmatched" value={summary.flags.unusual + summary.flags.unmatched} subtitle="Needs review" icon={<AlertTriangle className="h-5 w-5" />} tone="amber" />
+          <StatCard title="Duplicates Flagged" value={summary.flags.duplicates} icon={<Sparkles className="h-5 w-5" />} tone="rose" />
+        </div>
+      )}
+
+      <div className="aq-card overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 dark:border-navy-700 text-left text-xs uppercase text-slate-500">
+              <th className="py-3 px-4">Date</th>
+              <th className="py-3 px-4">Description</th>
+              <th className="py-3 px-4">Type</th>
+              <th className="py-3 px-4">Amount</th>
+              <th className="py-3 px-4">Category (Editable)</th>
+              <th className="py-3 px-4">Flags</th>
+              <th className="py-3 px-4">Verified</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 dark:divide-navy-800">
+            {txns.map((t) => (
+              <tr key={t.id}>
+                <td className="py-3 px-4 font-mono text-xs">{t.txn_date}</td>
+                <td className="py-3 px-4"><div className="font-medium">{t.description}</div><div className="text-[11px] text-slate-400">Ref: {t.reference_no || '—'} • p.{t.source_page}</div></td>
+                <td className="py-3 px-4 text-xs capitalize">{t.txn_type}</td>
+                <td className={`py-3 px-4 font-bold text-xs ${t.txn_type === 'credit' ? 'text-emerald-600' : 'text-navy-900 dark:text-slate-200'}`}>{formatINR(t.amount)}</td>
+                <td className="py-3 px-4">
+                  <select
+                    value={t.category}
+                    onChange={(e) => changeCat(t.id, e.target.value)}
+                    className="rounded-lg border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-800 px-2 py-1 text-xs"
+                  >
+                    {['Salary', 'Interest', 'Rent', 'Dividend', 'Refund', 'Transfer', 'Investment', 'Expense', 'Tax Payment', 'Unclassified'].map((cat) => (
+                      <option key={cat}>{cat}</option>
+                    ))}
+                  </select>
+                </td>
+                <td className="py-3 px-4 space-x-1">
+                  {t.is_unusual && <StatusBadge status="urgent" />}
+                  {t.is_duplicate && <StatusBadge status="pending" />}
+                  {t.is_unmatched && <StatusBadge status="open" />}
+                </td>
+                <td className="py-3 px-4 text-xs">{t.is_verified ? '✅ Yes' : 'Pending'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+export const WorkpapersPage: React.FC = () => {
+  const [rows, setRows] = useState<any[]>([]);
+  useEffect(() => {
+    apiFetch('/api/financial/workpapers').then(setRows);
+  }, []);
+  return (
+    <div>
+      <PageHeader title="Tax Workpapers" subtitle="AI-assisted drafts requiring independent CA verification before filing." />
+      <div className="grid md:grid-cols-2 gap-5">
+        {rows.map((w) => (
+          <div key={w.id} className="aq-card p-6 space-y-3">
+            <div className="flex justify-between items-start gap-2">
+              <div>
+                <div className="font-mono text-xs text-slate-400">{w.case_number} • {w.assessment_year}</div>
+                <h3 className="font-bold text-base mt-0.5">{w.title}</h3>
+                <div className="text-xs text-slate-500">{w.customer_name}</div>
+              </div>
+              <StatusBadge status={w.status} />
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-100 dark:border-navy-800">
+              <div><span className="text-slate-400">Total Income</span><div className="font-bold">{formatINR(w.total_income)}</div></div>
+              <div><span className="text-slate-400">Recommended</span><div className="font-bold uppercase text-blue-600">{w.recommended_regime} Regime</div></div>
+              <div><span className="text-slate-400">New Regime Tax</span><div className="font-bold">{formatINR(w.estimated_tax_new)}</div></div>
+              <div><span className="text-slate-400">Old Regime Tax</span><div className="font-bold">{formatINR(w.estimated_tax_old)}</div></div>
+            </div>
+            <p className="text-[11px] text-slate-400">{w.disclaimer}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};

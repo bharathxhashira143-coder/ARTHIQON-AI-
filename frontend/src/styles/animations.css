@@ -1,0 +1,44 @@
+/* ============================================================
+   ARTHIQON AI — Motion & Reduced-Motion Respect
+   ============================================================ */
+
+.aq-page-enter {
+  animation: aqFadeIn 260ms var(--aq-ease);
+}
+
+@keyframes aqFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes aqPulseSoft {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.aq-pulse-soft {
+  animation: aqPulseSoft 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aq-page-enter,
+  .aq-pulse-soft {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

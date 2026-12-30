@@ -1,0 +1,40 @@
+/* ============================================================
+   ARTHIQON AI — Design System Tokens
+   ============================================================ */
+
+:root {
+  /* Layout */
+  --aq-sidebar-width: 16rem;
+  --aq-header-height: 4rem;
+  --aq-container-max: 1440px;
+
+  /* Spacing scale */
+  --aq-space-1: 0.25rem;
+  --aq-space-2: 0.5rem;
+  --aq-space-3: 0.75rem;
+  --aq-space-4: 1rem;
+  --aq-space-5: 1.25rem;
+  --aq-space-6: 1.5rem;
+  --aq-space-8: 2rem;
+
+  /* Border radius */
+  --aq-radius-sm: 0.5rem;
+  --aq-radius-md: 0.75rem;
+  --aq-radius-lg: 1rem;
+  --aq-radius-xl: 1.25rem;
+  --aq-radius-pill: 9999px;
+
+  /* Typography */
+  --aq-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --aq-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Shadows */
+  --aq-shadow-card: 0 1px 3px rgba(15, 27, 53, 0.05), 0 1px 2px rgba(15, 27, 53, 0.03);
+  --aq-shadow-elevated: 0 12px 32px -12px rgba(15, 27, 53, 0.14);
+  --aq-shadow-glow: 0 0 0 3px var(--accent-ring);
+
+  /* Transitions */
+  --aq-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --aq-duration-fast: 150ms;
+  --aq-duration-base: 220ms;
+}

@@ -1,0 +1,97 @@
+/* ============================================================
+   ARTHIQON AI — Reusable Enterprise UI Components
+   ============================================================ */
+
+.aq-card {
+  background-color: var(--aq-bg-surface);
+  border: 1px solid var(--aq-border);
+  border-radius: var(--aq-radius-lg);
+  box-shadow: var(--aq-shadow-card);
+  transition: box-shadow var(--aq-duration-base) var(--aq-ease), border-color var(--aq-duration-fast) var(--aq-ease);
+}
+
+.aq-btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed;
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+  transition: background-color var(--aq-duration-fast) var(--aq-ease), transform var(--aq-duration-fast) var(--aq-ease), box-shadow var(--aq-duration-fast) var(--aq-ease);
+}
+.aq-btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+  box-shadow: 0 4px 12px -4px var(--accent-ring);
+}
+.aq-btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.aq-btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-800 text-navy-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-navy-700 disabled:opacity-50;
+  transition: background-color var(--aq-duration-fast) var(--aq-ease), transform var(--aq-duration-fast) var(--aq-ease);
+}
+.aq-btn-secondary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.aq-btn-danger {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-50;
+  transition: background-color var(--aq-duration-fast) var(--aq-ease);
+}
+
+.aq-input {
+  @apply w-full rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-800/80 px-3.5 py-2.5 text-sm text-navy-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none transition;
+}
+.aq-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.aq-label {
+  @apply block text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-1.5;
+}
+
+.aq-nav-active {
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.aq-accent-text {
+  color: var(--accent-text);
+}
+
+.aq-accent-bg {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.aq-table {
+  @apply w-full text-sm border-collapse;
+}
+.aq-table thead tr {
+  @apply border-b border-slate-200 dark:border-navy-700 text-left text-xs uppercase tracking-wider text-slate-500;
+}
+.aq-table th {
+  @apply py-3.5 px-4 font-semibold whitespace-nowrap;
+}
+.aq-table td {
+  @apply py-3.5 px-4 align-middle;
+}
+.aq-table tbody tr {
+  @apply border-b border-slate-100 dark:border-navy-800/80 last:border-0 hover:bg-slate-50/80 dark:hover:bg-navy-800/40 transition-colors;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}

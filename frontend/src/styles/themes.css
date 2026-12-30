@@ -1,0 +1,148 @@
+/* ============================================================
+   ARTHIQON AI — Theme Modes & 8 Enterprise Accent Palettes
+   ============================================================ */
+
+:root {
+  /* Light Theme Surface Tokens */
+  --aq-bg-page: #f8fafc;
+  --aq-bg-surface: #ffffff;
+  --aq-bg-subtle: #f1f5f9;
+  --aq-border: rgba(226, 232, 240, 0.85);
+  --aq-text-primary: #0f1b35;
+  --aq-text-secondary: #475569;
+  --aq-text-muted: #94a3b8;
+
+  /* Default Accent: Royal Blue */
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --accent-text: #1d4ed8;
+  --accent-ring: rgba(37, 99, 235, 0.25);
+  --accent-foreground: #ffffff;
+}
+
+.dark {
+  /* Dark Theme Surface Tokens */
+  --aq-bg-page: #081021;
+  --aq-bg-surface: #0f1b35;
+  --aq-bg-subtle: #152949;
+  --aq-border: rgba(28, 55, 98, 0.72);
+  --aq-text-primary: #f1f5f9;
+  --aq-text-secondary: #cbd5e1;
+  --aq-text-muted: #64748b;
+
+  --accent-soft: rgba(37, 99, 235, 0.18);
+  --accent-text: #93c5fd;
+}
+
+/* 1. Royal Blue (default) */
+[data-accent='royal-blue'],
+[data-accent='blue'] {
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --accent-text: #1d4ed8;
+  --accent-ring: rgba(37, 99, 235, 0.25);
+}
+.dark[data-accent='royal-blue'],
+.dark[data-accent='blue'] {
+  --accent-soft: rgba(37, 99, 235, 0.2);
+  --accent-text: #93c5fd;
+}
+
+/* 2. Navy */
+[data-accent='navy'] {
+  --accent: #1c3762;
+  --accent-hover: #152949;
+  --accent-soft: #f0f4fa;
+  --accent-text: #152949;
+  --accent-ring: rgba(28, 55, 98, 0.25);
+}
+.dark[data-accent='navy'] {
+  --accent: #3b6fb6;
+  --accent-hover: #2f5c9a;
+  --accent-soft: rgba(59, 111, 182, 0.22);
+  --accent-text: #b9cbe5;
+}
+
+/* 3. Violet */
+[data-accent='violet'] {
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-soft: #f5f3ff;
+  --accent-text: #6d28d9;
+  --accent-ring: rgba(124, 58, 237, 0.25);
+}
+.dark[data-accent='violet'] {
+  --accent-soft: rgba(124, 58, 237, 0.22);
+  --accent-text: #c4b5fd;
+}
+
+/* 4. Teal */
+[data-accent='teal'] {
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+  --accent-soft: #f0fdfa;
+  --accent-text: #0f766e;
+  --accent-ring: rgba(13, 148, 136, 0.25);
+}
+.dark[data-accent='teal'] {
+  --accent-soft: rgba(13, 148, 136, 0.22);
+  --accent-text: #5eead4;
+}
+
+/* 5. Emerald */
+[data-accent='emerald'] {
+  --accent: #059669;
+  --accent-hover: #047857;
+  --accent-soft: #ecfdf5;
+  --accent-text: #047857;
+  --accent-ring: rgba(5, 150, 105, 0.25);
+}
+.dark[data-accent='emerald'] {
+  --accent-soft: rgba(5, 150, 105, 0.22);
+  --accent-text: #6ee7b7;
+}
+
+/* 6. Cyan */
+[data-accent='cyan'] {
+  --accent: #0891b2;
+  --accent-hover: #0e7490;
+  --accent-soft: #ecfeff;
+  --accent-text: #0e7490;
+  --accent-ring: rgba(8, 145, 178, 0.25);
+}
+.dark[data-accent='cyan'] {
+  --accent-soft: rgba(8, 145, 178, 0.22);
+  --accent-text: #67e8f9;
+}
+
+/* 7. Burgundy */
+[data-accent='burgundy'] {
+  --accent: #9f1239;
+  --accent-hover: #881337;
+  --accent-soft: #fff1f2;
+  --accent-text: #881337;
+  --accent-ring: rgba(159, 18, 57, 0.25);
+}
+.dark[data-accent='burgundy'] {
+  --accent: #be123c;
+  --accent-hover: #9f1239;
+  --accent-soft: rgba(190, 18, 60, 0.22);
+  --accent-text: #fda4af;
+}
+
+/* 8. Graphite */
+[data-accent='graphite'] {
+  --accent: #334155;
+  --accent-hover: #1e293b;
+  --accent-soft: #f1f5f9;
+  --accent-text: #1e293b;
+  --accent-ring: rgba(51, 65, 85, 0.25);
+}
+.dark[data-accent='graphite'] {
+  --accent: #64748b;
+  --accent-hover: #475569;
+  --accent-soft: rgba(100, 116, 139, 0.24);
+  --accent-text: #e2e8f0;
+}

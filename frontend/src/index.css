@@ -1,0 +1,18 @@
+@import './styles/tokens.css';
+@import './styles/themes.css';
+@import './styles/components.css';
+@import './styles/animations.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    font-family: var(--aq-font-sans);
+    background-color: var(--aq-bg-page);
+    color: var(--aq-text-primary);
+    overflow-x: hidden;
+  }
+}
