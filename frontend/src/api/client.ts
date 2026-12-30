@@ -1,5 +1,7 @@
 const TOKEN_KEY = 'arthiqon_token';
-const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'https://arthiqon-ai-api.vercel.app'
+).replace(/\/$/, '');
 
 export function apiUrl(path: string): string {
   return `${API_BASE_URL}${path}`;
